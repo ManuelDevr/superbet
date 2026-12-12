@@ -1,0 +1,19 @@
+# Para Dokploy: "Compose" apuntando a este repo. Las variables van en la pestaña Environment.
+services:
+  surebets:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      DISCORD: ${DISCORD:-}
+      TELEGRAM: ${TELEGRAM:-}
+      LLAVE: ${LLAVE:-}
+      SUREBETS_TOPE_MINUTO: ${SUREBETS_TOPE_MINUTO:-240}
+    expose:
+      - "8790"
+    volumes:
+      - surebets-datos:/datos
+    mem_limit: 768m
+
+volumes:
+  surebets-datos:

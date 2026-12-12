@@ -1,0 +1,13 @@
+.git
+.claude
+datos
+extension
+colaboracion
+investigacion
+**/__pycache__
+*.pyc
+*.bat
+.env
+xyro_scan.py
+armar_vista.py
+codigo-xyro.html

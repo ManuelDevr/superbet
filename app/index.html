@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Surebets · Radar en vivo</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono.svg">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <div id="contenedor" class="contenedor">
+    <!-- Pantalla de entrada -->
+    <section id="vista-entrar" class="vista">
+      <div class="tarjeta tarjeta-login">
+        <div class="marca">
+          <span class="marca-icono" aria-hidden="true">S%</span>
+          <div>
+            <h1>Surebets</h1>
+            <p class="subtitulo">Ingresa con tu usuario y clave</p>
+          </div>
+        </div>
+
+        <form id="form-entrar" novalidate>
+          <div class="campo">
+            <label for="login-usuario">Usuario</label>
+            <input id="login-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required>
+          </div>
+
+          <div class="campo">
+            <label for="login-clave">Clave</label>
+            <input id="login-clave" type="password" autocomplete="current-password" maxlength="100" required>
+          </div>
+
+          <p id="login-error" class="alerta alerta-error oculto" role="alert"></p>
+
+          <button id="btn-entrar" type="submit" class="btn btn-primario btn-bloque">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Pantalla principal -->
+    <section id="vista-app" class="vista oculto">
+      <header class="barra-superior">
+        <div class="barra-marca">
+          <span class="marca-icono marca-chica" aria-hidden="true">S%</span>
+          <div>
+            <strong>Surebets</strong>
+            <span id="usuario-actual" class="usuario-etiqueta"></span>
+          </div>
+        </div>
+        <button id="btn-salir" type="button" class="btn btn-suave btn-chico">Salir</button>
+      </header>
+
+      <nav class="pestanas pestanas-5" aria-label="Secciones">
+        <button id="tab-fijas" type="button" class="pestana activa" data-tab="fijas">
+          <span>Fijas en vivo</span>
+          <span id="badge-fijas" class="tab-badge oculto">0</span>
+        </button>
+        <button id="tab-top" type="button" class="pestana" data-tab="top">
+          <span>Fijas Top</span>
+          <span id="badge-top" class="tab-badge oculto">0</span>
+        </button>
+        <button id="tab-banca" type="button" class="pestana" data-tab="banca">Mi Banca</button>
+        <button id="tab-calculadora" type="button" class="pestana" data-tab="calculadora">Calculadora</button>
+        <button id="tab-historial" type="button" class="pestana" data-tab="historial">Historial</button>
+      </nav>
+
+      <!-- Pestaña Fijas en vivo -->
+      <section id="panel-fijas">
+        <div class="radar-panel tarjeta">
+          <div class="radar-top">
+            <div class="radar-estado">
+              <span id="radar-punto" class="punto-vivo" aria-hidden="true"></span>
+              <div>
+                <div id="radar-fase" class="radar-fase">Conectando con el motor API...</div>
+                <div id="radar-meta" class="radar-meta"></div>
+              </div>
+            </div>
+            <div class="radar-controles">
+              <button id="btn-sonido" type="button" class="chip" aria-pressed="false">Sonido: Off</button>
+              <button id="btn-auto" type="button" class="chip chip-activo" aria-pressed="true">Auto 5s</button>
+              <button id="btn-refrescar-fijas" type="button" class="btn btn-suave btn-chico">Actualizar</button>
+            </div>
+          </div>
+
+          <div id="radar-casas" class="radar-casas" aria-label="Partidos por casa"></div>
+          <div id="radar-avisos" class="radar-avisos oculto" role="status"></div>
+
+          <div class="filtros-barra">
+            <div class="filtro-grupo">
+              <label for="filtro-minimo">Ganancia mín.</label>
+              <select id="filtro-minimo">
+                <option value="0" selected>Solo fijas (&gt; 0%)</option>
+                <option value="1">≥ 1%</option>
+                <option value="2">≥ 2%</option>
+                <option value="5">≥ 5%</option>
+                <option value="-2">Incluir casi (-2%)</option>
+              </select>
+            </div>
+
+            <div class="filtro-grupo">
+              <label for="filtro-mercado">Mercado</label>
+              <select id="filtro-mercado">
+                <option value="todos" selected>Todos</option>
+                <option value="potenciador">Potenciadores</option>
+                <option value="hnd">Hándicaps asiáticos</option>
+                <option value="1t">1.er Tiempo</option>
+                <option value="1x2">1X2</option>
+                <option value="ambos">Ambos anotan</option>
+                <option value="goles">Goles</option>
+                <option value="corners">Córners</option>
+                <option value="tarjetas">Tarjetas</option>
+                <option value="remates">Tiros</option>
+                <option value="arco">Tiros al arco</option>
+                <option value="faltas">Faltas</option>
+                <option value="offsides">Fueras de juego</option>
+                <option value="meta">Saques de meta</option>
+                <option value="banda">Saques de banda</option>
+              </select>
+            </div>
+
+            <div class="filtro-grupo filtro-buscar">
+              <label for="filtro-texto">Buscar equipo</label>
+              <input id="filtro-texto" type="text" placeholder="Ej. Real Madrid, Celtic, City..." autocomplete="off">
+            </div>
+
+            <div class="filtro-grupo filtro-apuesta-base">
+              <label for="filtro-plata">Apuesta base (S/)</label>
+              <input id="filtro-plata" type="text" inputmode="decimal" value="100" maxlength="8">
+            </div>
+          </div>
+
+          <div class="filtros-casas-fila">
+            <span class="filtro-etiqueta">Casas activas:</span>
+            <div id="filtro-casas-chips" class="chips-casas"></div>
+            <button id="btn-ver-ocultas" type="button" class="chip oculto"></button>
+          </div>
+        </div>
+
+        <p id="top-nota" class="top-nota oculto">Solo fijas que ganan 9.5 % o más.</p>
+        <p id="fijas-error" class="alerta alerta-error oculto" role="alert"></p>
+        <p id="fijas-vacio" class="vacio oculto">No hay fijas que coincidan con tus filtros ahora mismo.</p>
+        <div id="lista-fijas" class="lista-fijas"></div>
+      </section>
+
+      <!-- Pestaña Calculadora -->
+      <main id="panel-calculadora" class="oculto">
+        <form id="form-calcular" class="tarjeta" novalidate>
+          <!-- Modo -->
+          <div class="fila-encabezado">
+            <span class="etiqueta-bloque">Modo</span>
+            <div class="segmento" role="radiogroup" aria-label="Modo de cálculo">
+              <button type="button" id="modo-total" class="seg-btn activo" data-modo="total">Plata total</button>
+              <button type="button" id="modo-fijo" class="seg-btn" data-modo="fijo">Monto fijo</button>
+            </div>
+          </div>
+
+          <!-- Cantidad de resultados -->
+          <div class="fila-encabezado">
+            <span class="etiqueta-bloque">Cuotas</span>
+            <div class="acciones-cuotas">
+              <button type="button" id="preset-2" class="chip">2 res.</button>
+              <button type="button" id="preset-3" class="chip">3 res.</button>
+              <button type="button" id="btn-agregar-cuota" class="chip chip-acento">+ Agregar</button>
+            </div>
+          </div>
+
+          <p id="ayuda-fijo" class="ayuda oculto">Elige cuál resultado lleva el monto fijo:</p>
+
+          <div id="lista-cuotas" class="lista-cuotas"></div>
+
+          <!-- Monto según modo -->
+          <div id="bloque-total" class="campo">
+            <label for="input-total">Plata total a repartir (S/)</label>
+            <input id="input-total" type="text" inputmode="decimal" placeholder="Ej. 200" value="200">
+          </div>
+
+          <div id="bloque-fijo" class="campo oculto">
+            <label for="input-fijo">Monto fijo para el resultado elegido (S/)</label>
+            <input id="input-fijo" type="text" inputmode="decimal" placeholder="Ej. 70" value="70">
+          </div>
+
+          <!-- Opciones: redondeo y personas -->
+          <div class="grilla-2">
+            <div class="campo">
+              <label for="select-redondeo">Redondeo</label>
+              <select id="select-redondeo">
+                <option value="0">Exacto (sin redondeo)</option>
+                <option value="0.1" selected>S/ 0.10</option>
+                <option value="0.5">S/ 0.50</option>
+                <option value="1">S/ 1</option>
+                <option value="5">S/ 5</option>
+                <option value="10">S/ 10</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="select-personas">Personas</label>
+              <select id="select-personas">
+                <option value="1" selected>1 persona</option>
+                <option value="2">2 personas</option>
+                <option value="3">3 personas</option>
+                <option value="4">4 personas</option>
+                <option value="5">5 personas</option>
+                <option value="6">6 personas</option>
+                <option value="7">7 personas</option>
+                <option value="8">8 personas</option>
+                <option value="9">9 personas</option>
+                <option value="10">10 personas</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="interruptor">
+            <input id="check-potenciador" type="checkbox">
+            <span>Alguna cuota es potenciador (promoción)</span>
+          </label>
+
+          <p id="calc-error" class="alerta alerta-error oculto" role="alert"></p>
+          <p id="calc-aviso" class="alerta alerta-ok oculto" role="status"></p>
+
+          <div class="acciones-form">
+            <button id="btn-calcular" type="submit" class="btn btn-primario">Calcular</button>
+            <button id="btn-guardar" type="button" class="btn btn-secundario">Guardar</button>
+          </div>
+        </form>
+
+        <!-- Resultado del servidor -->
+        <section id="bloque-resultado" class="tarjeta oculto" aria-live="polite">
+          <div id="res-banner" class="res-banner">
+            <div class="res-banner-top">
+              <span id="res-insignia" class="insignia"></span>
+              <span id="res-pct-teorico" class="pct-teorico"></span>
+            </div>
+            <div id="res-porcentaje" class="res-porcentaje"></div>
+            <p id="res-mensaje" class="res-mensaje"></p>
+          </div>
+
+          <div class="resumen-numeros">
+            <div class="dato-box">
+              <span class="dato-etiqueta">Total a apostar</span>
+              <strong id="res-total" class="dato-valor"></strong>
+            </div>
+            <div class="dato-box">
+              <span class="dato-etiqueta">Ganancia mín.</span>
+              <strong id="res-gan-min" class="dato-valor"></strong>
+            </div>
+            <div class="dato-box">
+              <span class="dato-etiqueta">Ganancia máx.</span>
+              <strong id="res-gan-max" class="dato-valor"></strong>
+            </div>
+          </div>
+
+          <h2 class="titulo-seccion">Cuánto apostar en cada resultado</h2>
+          <div id="res-filas" class="lista-resultados"></div>
+
+          <div id="res-personas-bloque" class="oculto">
+            <h2 class="titulo-seccion">Reparto entre personas</h2>
+            <div id="res-personas" class="lista-personas"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Pestaña Mi Banca -->
+      <section id="panel-banca" class="oculto">
+        <div class="tarjeta banca-resumen">
+          <div class="fila-encabezado">
+            <h2 class="titulo-seccion sin-margen">Control de banca y ganancias</h2>
+            <span id="banca-total-badge" class="banca-total">S/ 0.00</span>
+          </div>
+          <div class="banca-kpis">
+            <div class="dato-box">
+              <span class="dato-etiqueta">Ganancia hoy</span>
+              <strong id="banca-gan-hoy" class="dato-valor">S/ 0.00</strong>
+            </div>
+            <div class="dato-box">
+              <span class="dato-etiqueta">Últimos 7 días</span>
+              <strong id="banca-gan-sem" class="dato-valor">S/ 0.00</strong>
+            </div>
+            <div class="dato-box">
+              <span class="dato-etiqueta">Total acumulado</span>
+              <strong id="banca-gan-tot" class="dato-valor">S/ 0.00</strong>
+            </div>
+            <div class="dato-box">
+              <span class="dato-etiqueta">Fijas jugadas</span>
+              <strong id="banca-conteo" class="dato-valor">0</strong>
+            </div>
+          </div>
+          <div id="banca-por-persona" class="banca-personas"></div>
+        </div>
+
+        <div class="tarjeta">
+          <div class="fila-encabezado">
+            <h2 class="titulo-seccion sin-margen">Saldo por casa (S/)</h2>
+            <span class="subtitulo">Se guarda en este dispositivo</span>
+          </div>
+          <div id="banca-saldos" class="banca-saldos-grid"></div>
+        </div>
+
+        <div class="tarjeta">
+          <h2 class="titulo-seccion">Registrar fija jugada</h2>
+          <form id="form-banca" class="banca-form" novalidate>
+            <input id="banca-persona" type="text" placeholder="Persona (ej. Jeremy)" maxlength="24" required>
+            <input id="banca-partido" type="text" placeholder="Partido / Pelea" maxlength="80" required>
+            <input id="banca-casas" type="text" placeholder="Casas (ej. Betano + 1xBet)" maxlength="60">
+            <input id="banca-apostado" type="number" step="0.01" min="0" placeholder="Apostado (S/)" required>
+            <input id="banca-ganancia" type="number" step="0.01" placeholder="Ganancia (S/)" required>
+            <button type="submit" class="btn btn-primario">Guardar fija</button>
+          </form>
+        </div>
+
+        <div class="tarjeta">
+          <div class="fila-encabezado">
+            <h2 class="titulo-seccion sin-margen">Registro de fijas jugadas</h2>
+            <button id="btn-banca-limpiar" type="button" class="btn btn-suave btn-chico">Limpiar todo</button>
+          </div>
+          <p id="banca-vacio" class="vacio oculto">Todavía no registraste ninguna fija jugada.</p>
+          <div id="banca-lista" class="banca-lista"></div>
+        </div>
+      </section>
+
+      <!-- Pestaña Historial -->
+      <section id="panel-historial" class="oculto">
+        <div class="fila-encabezado historial-barra">
+          <h2 class="titulo-seccion sin-margen">Cálculos guardados</h2>
+          <button id="btn-refrescar-historial" type="button" class="btn btn-suave btn-chico">Actualizar</button>
+        </div>
+        <p id="historial-error" class="alerta alerta-error oculto" role="alert"></p>
+        <p id="historial-vacio" class="vacio oculto">Todavía no guardaste ningún cálculo.</p>
+        <div id="lista-historial" class="lista-historial"></div>
+      </section>
+    </section>
+  </div>
+
+  <!-- Apostar paso a paso -->
+  <div id="apostar-fondo" class="apostar-fondo oculto">
+    <div id="apostar-caja" class="tarjeta apostar-caja" role="dialog" aria-modal="true" aria-label="Apostar paso a paso"></div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

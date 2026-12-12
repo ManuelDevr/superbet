@@ -1,0 +1,20 @@
+{
+  "name": "Surebets",
+  "short_name": "Surebets",
+  "description": "Radar en vivo y calculadora de surebets",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090e1a",
+  "theme_color": "#090e1a",
+  "lang": "es-PE",
+  "icons": [
+    {
+      "src": "icono.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

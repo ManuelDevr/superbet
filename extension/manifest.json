@@ -1,0 +1,6 @@
+{"manifest_version": 3, "name": "Lector de cuotas (Surebets)", "version": "1.0",
+ "description": "Lee las cuotas de las páginas que tienes abiertas y las manda a tu propia PC.",
+ "host_permissions": ["http://127.0.0.1:8790/*"],
+ "background": {"service_worker": "pasar.js"},
+ "content_scripts": [{"matches": ["https://www.betano.pe/*", "https://www.betsson.pe/*", "https://stake.pe/*"],
+                      "js": ["casas.js", "lector.js"], "run_at": "document_start"}]}
