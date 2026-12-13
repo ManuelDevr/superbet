@@ -207,6 +207,72 @@ select:focus {
   border-color: var(--acento);
 }
 
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.titulo-panel {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.form-usuario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.form-usuario .campo {
+  margin: 0;
+}
+
+.lista-usuarios {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.usuario-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--superficie-3);
+  border: 1px solid var(--borde-suave);
+  border-radius: 10px;
+}
+
+.usuario-fila-info {
+  min-width: 0;
+}
+
+.usuario-fila-meta {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.btn-bloquear {
+  background: var(--rojo-bg);
+  border: 1px solid var(--rojo-bd);
+  color: var(--rojo-tx);
+}
+
+.clave-generada {
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  border: 1px solid var(--verde-bd);
+  border-radius: 10px;
+  background: var(--verde-bg);
+  color: var(--verde-tx);
+  font-family: ui-monospace, Consolas, monospace;
+}
+
 .fila-encabezado {
   display: flex;
   align-items: center;
@@ -1269,6 +1335,12 @@ select:focus {
   }
   .lado-campos {
     grid-template-columns: 1fr 1fr;
+  }
+  .form-usuario {
+    grid-template-columns: 1fr;
+  }
+  .usuario-fila {
+    align-items: flex-start;
   }
 }
 

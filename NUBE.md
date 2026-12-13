@@ -14,13 +14,14 @@ Es el mismo programa de la PC de Jeremy: lee las casas reales (Betano, Betsson, 
 3. En **Domains**: el dominio que quieran → servicio `surebets`, puerto **8790**, con HTTPS.
 4. **Deploy**.
 
-## Usuarios (la primera vez)
-Los usuarios se guardan en el volumen `surebets-datos`, no se pierden al actualizar. Desde la terminal del contenedor en Dokploy:
+## Usuarios y primer acceso
+Las cuentas se guardan en el volumen `surebets-datos`, así que un rebuild o deploy no las borra. Al abrir el dominio por primera vez, la página muestra un formulario para crear el administrador. Después, el administrador puede abrir **Usuarios** para crear cuentas y bloquear accesos. La clave de cada cuenta nueva se muestra una sola vez: guárdala y compártela de forma segura.
+
+Para volver a mostrar el formulario inicial sin borrar historiales ni configuración, elimina únicamente `/datos/usuarios.json` desde la terminal del contenedor en Dokploy:
 ```sh
-python servidor/usuarios.py crear     # crear un usuario
-python servidor/usuarios.py lista
-python servidor/usuarios.py bloquear
+rm -f /datos/usuarios.json
 ```
+Esto cierra las sesiones y elimina las cuentas; sus archivos de historial quedan en `/datos/historial`. No borres el volumen `surebets-datos` si quieres conservar los demás datos.
 
 ## Revisar que lee las casas
 En los **Logs** del contenedor, o entrando a la página. Si alguna casa sale siempre vacía o con 403, puede que bloquee IPs que no son de Perú: en ese caso la PC de Jeremy puede seguir leyendo y mandar las cuotas al servidor con la `LLAVE` (ruta `/api/lecturas`).

@@ -1,4 +1,4 @@
-const CACHE = "surebets-shell-v5";
+const CACHE = "surebets-shell-v6";
 const SHELL = ["/", "/index.html", "/estilos.css", "/app.js", "/manifest.webmanifest", "/icono.svg"];
 
 self.addEventListener("install", (e) => {

@@ -5,6 +5,7 @@
 
 const CLAVE_TOKEN = "surebets_token";
 const CLAVE_USUARIO = "surebets_usuario";
+const CLAVE_ROL = "surebets_rol";
 
 const ETIQUETA_NIVEL = {
   verde: "Surebet",
@@ -52,6 +53,7 @@ const URL_CASA_SEGURA = /^https:\/\/(www\.)?(betano\.pe|betsson\.pe|stake\.pe|pe
 const estado = {
   token: localStorage.getItem(CLAVE_TOKEN) || "",
   usuario: localStorage.getItem(CLAVE_USUARIO) || "",
+  rol: localStorage.getItem(CLAVE_ROL) || "usuario",
   tab: "fijas",
   modo: "total",
   fijoIndice: 0,
@@ -186,11 +188,13 @@ function tocarAvisoSonoro() {
   }
 }
 
-function guardarSesion(token, usuario) {
+function guardarSesion(token, usuario, rol) {
   estado.token = token;
   estado.usuario = usuario;
+  estado.rol = rol || "usuario";
   localStorage.setItem(CLAVE_TOKEN, token);
   localStorage.setItem(CLAVE_USUARIO, usuario);
+  localStorage.setItem(CLAVE_ROL, estado.rol);
 }
 
 function detenerAutoRadar() {
@@ -214,12 +218,16 @@ function cerrarSesionLocal(mensaje) {
   detenerAutoRadar();
   estado.token = "";
   estado.usuario = "";
+  estado.rol = "usuario";
   mostrar($("apostar-fondo"), false);
   localStorage.removeItem(CLAVE_TOKEN);
   localStorage.removeItem(CLAVE_USUARIO);
+  localStorage.removeItem(CLAVE_ROL);
   $("contenedor").classList.remove("vista-ancha");
   mostrar($("vista-app"), false);
   mostrar($("vista-entrar"), true);
+  mostrar($("vista-configurar"), false);
+  mostrar($("btn-usuarios"), false);
   mostrar($("bloque-resultado"), false);
   textoAlerta($("login-error"), mensaje || "");
   $("login-clave").value = "";
@@ -227,7 +235,9 @@ function cerrarSesionLocal(mensaje) {
 
 function abrirApp() {
   $("usuario-actual").textContent = estado.usuario;
+  mostrar($("btn-usuarios"), estado.rol === "admin");
   mostrar($("vista-entrar"), false);
+  mostrar($("vista-configurar"), false);
   mostrar($("vista-app"), true);
   dibujarChipsCasas();
   cambiarTab("fijas");
@@ -1249,6 +1259,7 @@ function cambiarTab(tab) {
   const esBanca = tab === "banca";
   const esCalc = tab === "calculadora";
   const esHist = tab === "historial";
+  const esUsuarios = tab === "usuarios";
 
   $("tab-fijas").classList.toggle("activa", tab === "fijas");
   $("tab-top").classList.toggle("activa", esTop);
@@ -1256,13 +1267,14 @@ function cambiarTab(tab) {
   $("tab-banca").classList.toggle("activa", esBanca);
   $("tab-calculadora").classList.toggle("activa", esCalc);
   $("tab-historial").classList.toggle("activa", esHist);
+  $("panel-usuarios").classList.toggle("oculto", !esUsuarios);
+  $("panel-fijas").classList.toggle("oculto", esUsuarios || !esFijas);
 
-  mostrar($("panel-fijas"), esFijas);
   mostrar($("panel-banca"), esBanca);
   mostrar($("panel-calculadora"), esCalc);
   mostrar($("panel-historial"), esHist);
 
-  $("contenedor").classList.toggle("vista-ancha", esFijas || esBanca);
+  $("contenedor").classList.toggle("vista-ancha", esFijas || esBanca || esUsuarios);
 
   if (esFijas) {
     renderizarListaFijas();
@@ -1274,9 +1286,81 @@ function cambiarTab(tab) {
       renderizarBanca();
     } else if (esHist) {
       cargarHistorial();
+    } else if (esUsuarios) {
+      cargarUsuarios();
     }
   }
 }
+
+async function cargarUsuarios() {
+  textoAlerta($("usuarios-error"), "");
+  try {
+    const r = await pedirApi("/api/admin/usuarios", "GET");
+    if (!r) return;
+    const lista = $("lista-usuarios");
+    lista.textContent = "";
+    r.usuarios.forEach((usuario) => {
+      const fila = document.createElement("div");
+      fila.className = "usuario-fila";
+      const info = document.createElement("div");
+      info.className = "usuario-fila-info";
+      const nombre = document.createElement("strong");
+      nombre.textContent = usuario.usuario;
+      const meta = document.createElement("span");
+      meta.className = "usuario-fila-meta";
+      meta.textContent = (usuario.rol === "admin" ? "Administrador" : "Usuario") + " · " + (usuario.activo ? "Activo" : "Bloqueado");
+      info.append(nombre, meta);
+      fila.appendChild(info);
+      if (usuario.activo && usuario.rol !== "admin") {
+        const bloquear = document.createElement("button");
+        bloquear.type = "button";
+        bloquear.className = "btn btn-bloquear btn-chico";
+        bloquear.textContent = "Bloquear";
+        bloquear.addEventListener("click", async () => {
+          if (!window.confirm("¿Bloquear a " + usuario.usuario + "? Su sesión terminará de inmediato.")) return;
+          bloquear.disabled = true;
+          try {
+            await pedirApi("/api/admin/usuarios/bloquear", "POST", { usuario: usuario.usuario });
+            await cargarUsuarios();
+          } catch (err) {
+            textoAlerta($("usuarios-error"), err.message);
+            bloquear.disabled = false;
+          }
+        });
+        fila.appendChild(bloquear);
+      }
+      lista.appendChild(fila);
+    });
+  } catch (err) {
+    textoAlerta($("usuarios-error"), err.message);
+  }
+}
+
+$("form-configurar").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  textoAlerta($("configurar-error"), "");
+  const usuario = $("admin-usuario").value.trim();
+  const clave = $("admin-clave").value;
+  if (clave !== $("admin-clave-confirmar").value) {
+    textoAlerta($("configurar-error"), "Las claves no coinciden.");
+    return;
+  }
+  if (clave.length < 12) {
+    textoAlerta($("configurar-error"), "La clave debe tener al menos 12 caracteres.");
+    return;
+  }
+  $("btn-configurar").disabled = true;
+  try {
+    await pedirApi("/api/configurar", "POST", { usuario, clave });
+    const sesion = await pedirApi("/api/entrar", "POST", { usuario, clave });
+    guardarSesion(sesion.token, sesion.usuario, sesion.rol);
+    abrirApp();
+  } catch (err) {
+    textoAlerta($("configurar-error"), err.message);
+  } finally {
+    $("btn-configurar").disabled = false;
+  }
+});
 
 $("form-entrar").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1292,7 +1376,7 @@ $("form-entrar").addEventListener("submit", async (e) => {
   try {
     const r = await pedirApi("/api/entrar", "POST", { usuario, clave });
     if (r && r.token) {
-      guardarSesion(r.token, r.usuario);
+      guardarSesion(r.token, r.usuario, r.rol);
       abrirApp();
       retomarApuesta();
     }
@@ -1317,6 +1401,28 @@ $("tab-top").addEventListener("click", () => cambiarTab("top"));
 $("tab-banca").addEventListener("click", () => cambiarTab("banca"));
 $("tab-calculadora").addEventListener("click", () => cambiarTab("calculadora"));
 $("tab-historial").addEventListener("click", () => cambiarTab("historial"));
+$("btn-usuarios").addEventListener("click", () => cambiarTab("usuarios"));
+$("btn-recargar-usuarios").addEventListener("click", cargarUsuarios);
+$("form-crear-usuario").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  textoAlerta($("usuarios-error"), "");
+  $("usuarios-clave").textContent = "";
+  mostrar($("usuarios-clave"), false);
+  const input = $("nuevo-usuario");
+  const boton = $("btn-crear-usuario");
+  boton.disabled = true;
+  try {
+    const r = await pedirApi("/api/admin/usuarios", "POST", { accion: "crear", usuario: input.value.trim() });
+    $("usuarios-clave").textContent = "Clave de " + r.usuario + ": " + r.clave + " — cópiala ahora; no se volverá a mostrar.";
+    mostrar($("usuarios-clave"), true);
+    input.value = "";
+    await cargarUsuarios();
+  } catch (err) {
+    textoAlerta($("usuarios-error"), err.message);
+  } finally {
+    boton.disabled = false;
+  }
+});
 
 /* ==================== MI BANCA (SALDOS + REGISTRO LOCAL) ==================== */
 
@@ -1767,13 +1873,25 @@ function retomarApuesta() {
 
 dibujarFilasCuotas();
 
-if (estado.token) {
-  abrirApp();
-  retomarApuesta();
-} else {
-  mostrar($("vista-entrar"), true);
-  mostrar($("vista-app"), false);
+async function iniciar() {
+  if (estado.token) {
+    abrirApp();
+    retomarApuesta();
+    return;
+  }
+  mostrar($("vista-entrar"), false);
+  mostrar($("vista-configurar"), false);
+  try {
+    const config = await pedirApi("/api/configuracion", "GET");
+    mostrar($("vista-configurar"), config.configuracion_inicial);
+    mostrar($("vista-entrar"), !config.configuracion_inicial);
+  } catch (err) {
+    mostrar($("vista-entrar"), true);
+    textoAlerta($("login-error"), err.message);
+  }
 }
+
+iniciar();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

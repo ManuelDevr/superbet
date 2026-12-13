@@ -1,9 +1,5 @@
-"""Usuarios de la app. Jeremy los maneja desde la consola:
-  python servidor/usuarios.py crear <nombre>     (imprime una clave nueva, una sola vez)
-  python servidor/usuarios.py bloquear <nombre>  (corta el acceso al instante)
-  python servidor/usuarios.py lista
-"""
-import hashlib, hmac, json, os, secrets, sys, threading, time
+"""Cuentas y sesiones de la app. Las cuentas se gestionan desde la página."""
+import hashlib, hmac, json, os, secrets, threading, time
 from pathlib import Path
 
 DATOS = Path(os.environ.get("SUREBETS_DATOS") or Path(__file__).resolve().parent.parent / "datos")
@@ -34,25 +30,52 @@ def _ficha(token):   # en disco solo queda la huella del token
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def crear(nombre):
-    nombre = nombre.strip().lower()
+def _validar_nombre(nombre):
+    nombre = str(nombre).strip().lower()
     if not nombre.isalnum() or len(nombre) > 20:
         raise ValueError("El nombre: solo letras y números, hasta 20.")
+    return nombre
+
+
+def crear(nombre, rol="usuario"):
+    nombre = _validar_nombre(nombre)
+    if rol not in ("admin", "usuario"):
+        raise ValueError("Rol no válido.")
     with _lock:
         todos = leer(ARCHIVO, {})
         if nombre in todos:
             raise ValueError("Ya existe ese usuario.")
         clave, sal = secrets.token_urlsafe(8), secrets.token_hex(16)
-        todos[nombre] = {"sal": sal, "huella": _huella(clave, sal), "activo": True, "sesiones": {}}
+        todos[nombre] = {"sal": sal, "huella": _huella(clave, sal), "activo": True, "sesiones": {}, "rol": rol}
         escribir(ARCHIVO, todos)
     return clave
+
+
+def crear_admin_inicial(nombre, clave):
+    """Crea el único administrador inicial; no permite una carrera de dos altas."""
+    nombre = _validar_nombre(nombre)
+    clave = str(clave)
+    if len(clave) < 12:
+        raise ValueError("La clave debe tener al menos 12 caracteres.")
+    with _lock:
+        todos = leer(ARCHIVO, {})
+        if todos:
+            raise ValueError("La configuración inicial ya se completó.")
+        sal = secrets.token_hex(16)
+        todos[nombre] = {"sal": sal, "huella": _huella(clave, sal), "activo": True, "sesiones": {}, "rol": "admin"}
+        escribir(ARCHIVO, todos)
 
 
 def bloquear(nombre):
     with _lock:
         todos = leer(ARCHIVO, {})
-        todos[nombre]["activo"] = False
-        todos[nombre]["sesiones"] = {}
+        usuario = todos.get(nombre)
+        if not usuario:
+            raise KeyError(nombre)
+        if usuario.get("rol", "usuario") == "admin":
+            raise ValueError("No se puede bloquear una cuenta administradora desde la página.")
+        usuario["activo"] = False
+        usuario["sesiones"] = {}
         escribir(ARCHIVO, todos)
 
 
@@ -86,6 +109,19 @@ def de_token(token):
     return None
 
 
+def es_admin(nombre):
+    with _lock:
+        usuario = leer(ARCHIVO, {}).get(nombre, {})
+        return usuario.get("activo") is True and usuario.get("rol", "usuario") == "admin"
+
+
+def lista():
+    with _lock:
+        return [{"usuario": nombre, "activo": bool(u.get("activo")),
+                 "rol": u.get("rol", "usuario")}
+                for nombre, u in leer(ARCHIVO, {}).items()]
+
+
 def salir(token):
     with _lock:
         todos = leer(ARCHIVO, {})
@@ -95,19 +131,4 @@ def salir(token):
 
 
 if __name__ == "__main__":
-    orden, resto = (sys.argv[1:2] or [""])[0], sys.argv[2:]
-    if orden == "crear" and resto:
-        try:
-            print("Clave (guárdala, no se vuelve a mostrar):", crear(resto[0]))
-        except ValueError as e:
-            sys.exit(str(e))
-    elif orden == "bloquear" and resto:
-        if resto[0].lower() not in leer(ARCHIVO, {}):
-            sys.exit("No existe ese usuario.")
-        bloquear(resto[0].lower())
-        print("Bloqueado.")
-    elif orden == "lista":
-        for n, u in leer(ARCHIVO, {}).items():
-            print(n, "activo" if u["activo"] else "BLOQUEADO")
-    else:
-        print(__doc__)
+    print(__doc__)

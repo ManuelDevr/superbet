@@ -2,9 +2,14 @@
 
 La app **no calcula nada**: manda lo escrito y muestra la respuesta. El servidor sirve `app/` en `http://127.0.0.1:8790/` (mismo origen). Arrancar: `python servidor/servidor.py`.
 Todo es JSON. Error: `{"error": "texto para mostrar tal cual"}`. Con 401, volver a la pantalla de entrada.
-Menos `/api/entrar`, todo lleva `Authorization: Bearer <token>`. Mostrar los textos con `textContent`, nunca `innerHTML`.
+Menos `/api/configuracion`, `/api/configurar` y `/api/entrar`, todo lleva `Authorization: Bearer <token>`. Mostrar los textos con `textContent`, nunca `innerHTML`.
 
-- `POST /api/entrar` `{usuario, clave}` → `{token, usuario}` (dura 30 días). 401 mal, 429 muchos intentos.
+- `GET /api/configuracion` → `{configuracion_inicial}`. Público; indica si aún no existe ninguna cuenta.
+- `POST /api/configurar` `{usuario, clave}` → `{ok}` (201). Público solo durante el primer acceso; crea el administrador inicial. Clave de al menos 12 caracteres. Si ya existe una cuenta responde 409.
+- `POST /api/entrar` `{usuario, clave}` → `{token, usuario, rol}` (dura 30 días). `rol` es `admin` o `usuario`; 401 mal, 429 muchos intentos.
+- `GET /api/admin/usuarios` → `{usuarios: [{usuario, activo, rol}]}`. Solo administradores.
+- `POST /api/admin/usuarios` `{accion: "crear", usuario}` → `{usuario, clave}` (201). Solo administradores; la clave generada se muestra una sola vez.
+- `POST /api/admin/usuarios/bloquear` `{usuario}` → `{ok}`. Solo administradores; revoca las sesiones de la cuenta. No permite bloquear una cuenta administradora.
 - `POST /api/salir` → `{ok}`
 - `POST /api/calcular` → ver abajo. Con `guardar: true` queda en el historial (solo al tocar "Guardar").
 - `GET /api/historial` → `{historial: [{fecha (segundos), resultado}]}`, lo más nuevo primero.

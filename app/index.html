@@ -43,6 +43,34 @@
       </div>
     </section>
 
+    <section id="vista-configurar" class="vista oculto">
+      <div class="tarjeta tarjeta-login">
+        <div class="marca">
+          <span class="marca-icono" aria-hidden="true">S%</span>
+          <div>
+            <h1>Configura Surebets</h1>
+            <p class="subtitulo">Crea la cuenta administradora para empezar.</p>
+          </div>
+        </div>
+        <form id="form-configurar" novalidate>
+          <div class="campo">
+            <label for="admin-usuario">Nombre de usuario</label>
+            <input id="admin-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required>
+          </div>
+          <div class="campo">
+            <label for="admin-clave">Clave (mínimo 12 caracteres)</label>
+            <input id="admin-clave" type="password" autocomplete="new-password" minlength="12" maxlength="100" required>
+          </div>
+          <div class="campo">
+            <label for="admin-clave-confirmar">Repite la clave</label>
+            <input id="admin-clave-confirmar" type="password" autocomplete="new-password" minlength="12" maxlength="100" required>
+          </div>
+          <p id="configurar-error" class="alerta alerta-error oculto" role="alert"></p>
+          <button id="btn-configurar" type="submit" class="btn btn-primario btn-bloque">Crear administrador</button>
+        </form>
+      </div>
+    </section>
+
     <!-- Pantalla principal -->
     <section id="vista-app" class="vista oculto">
       <header class="barra-superior">
@@ -53,6 +81,7 @@
             <span id="usuario-actual" class="usuario-etiqueta"></span>
           </div>
         </div>
+        <button id="btn-usuarios" type="button" class="btn btn-suave btn-chico oculto">Usuarios</button>
         <button id="btn-salir" type="button" class="btn btn-suave btn-chico">Salir</button>
       </header>
 
@@ -69,6 +98,28 @@
         <button id="tab-calculadora" type="button" class="pestana" data-tab="calculadora">Calculadora</button>
         <button id="tab-historial" type="button" class="pestana" data-tab="historial">Historial</button>
       </nav>
+
+      <section id="panel-usuarios" class="oculto">
+        <div class="tarjeta">
+          <div class="fila-encabezado">
+            <div>
+              <h2 class="titulo-panel">Usuarios</h2>
+              <p class="subtitulo">Crea accesos y bloquea cuentas cuando haga falta.</p>
+            </div>
+            <button id="btn-recargar-usuarios" type="button" class="btn btn-suave btn-chico">Actualizar</button>
+          </div>
+          <form id="form-crear-usuario" class="form-usuario" novalidate>
+            <div class="campo">
+              <label for="nuevo-usuario">Nombre de usuario</label>
+              <input id="nuevo-usuario" type="text" maxlength="20" autocomplete="off" required>
+            </div>
+            <button id="btn-crear-usuario" type="submit" class="btn btn-primario">Crear usuario</button>
+          </form>
+          <p id="usuarios-clave" class="clave-generada oculto" role="status"></p>
+          <p id="usuarios-error" class="alerta alerta-error oculto" role="alert"></p>
+          <div id="lista-usuarios" class="lista-usuarios" aria-live="polite"></div>
+        </div>
+      </section>
 
       <!-- Pestaña Fijas en vivo -->
       <section id="panel-fijas">

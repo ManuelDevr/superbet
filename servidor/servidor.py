@@ -90,6 +90,13 @@ class Manejador(BaseHTTPRequestHandler):
         if self._frenar_ip():
             return
         ruta = unquote(urlsplit(self.path).path)
+        if ruta == "/api/configuracion":
+            return self._enviar(200, {"configuracion_inicial": not bool(usuarios.lista())})
+        if ruta == "/api/admin/usuarios":
+            nombre = usuarios.de_token(self._token())
+            if not nombre or not usuarios.es_admin(nombre):
+                return self._enviar(403, {"error": "Solo un administrador puede gestionar usuarios."})
+            return self._enviar(200, {"usuarios": usuarios.lista()})
         if ruta == "/api/lista":
             if not (self._es_de_la_pc() or usuarios.de_token(self._token())):
                 return self._enviar(401, {"error": "Sin permiso."})
@@ -145,6 +152,12 @@ class Manejador(BaseHTTPRequestHandler):
         except ValueError:
             return self._enviar(400, {"error": "Datos mal escritos."})
         ruta = urlsplit(self.path).path
+        if ruta == "/api/configurar":
+            try:
+                usuarios.crear_admin_inicial(str(datos.get("usuario", "")), str(datos.get("clave", "")))
+            except ValueError as e:
+                return self._enviar(409 if "ya se completó" in str(e) else 400, {"error": str(e)})
+            return self._enviar(201, {"ok": True})
         if ruta == "/api/lecturas":
             if not self._es_de_la_pc():
                 return self._enviar(401, {"error": "Sin permiso."})
@@ -166,10 +179,31 @@ class Manejador(BaseHTTPRequestHandler):
                 with _lock:
                     _fallos.setdefault(nombre, []).append(time.time())
                 return self._enviar(401, {"error": "Usuario o clave incorrectos."})
-            return self._enviar(200, {"token": token, "usuario": nombre})
+            todos = usuarios.leer(usuarios.ARCHIVO, {})
+            return self._enviar(200, {"token": token, "usuario": nombre,
+                                      "rol": todos.get(nombre, {}).get("rol", "usuario")})
         u = usuarios.de_token(self._token())
         if not u:
             return self._enviar(401, {"error": "Vuelve a entrar con tu usuario."})
+        if ruta in ("/api/admin/usuarios", "/api/admin/usuarios/bloquear"):
+            if not usuarios.es_admin(u):
+                return self._enviar(403, {"error": "Solo un administrador puede gestionar usuarios."})
+            if ruta == "/api/admin/usuarios" and datos.get("accion") == "crear":
+                try:
+                    clave = usuarios.crear(datos.get("usuario", ""))
+                except ValueError as e:
+                    return self._enviar(400, {"error": str(e)})
+                return self._enviar(201, {"usuario": str(datos.get("usuario", "")).strip().lower(), "clave": clave})
+            if ruta == "/api/admin/usuarios/bloquear":
+                nombre = str(datos.get("usuario", "")).strip().lower()
+                try:
+                    usuarios.bloquear(nombre)
+                except KeyError:
+                    return self._enviar(404, {"error": "No existe ese usuario."})
+                except ValueError as e:
+                    return self._enviar(400, {"error": str(e)})
+                return self._enviar(200, {"ok": True})
+            return self._enviar(400, {"error": "Acción no válida."})
         if ruta == "/api/salir":
             usuarios.salir(self._token())
             return self._enviar(200, {"ok": True})
